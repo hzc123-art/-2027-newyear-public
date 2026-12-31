@@ -1,0 +1,42 @@
+name: Prepare personalized New Year page
+on:
+  push:
+    paths:
+      - "README.md"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and personalize original page
+        run: |
+          python - <<'PY'
+          import urllib.request
+          url = "https://raw.githubusercontent.com/qingsong782-svg/whale-2027/main/index.html"
+          data = urllib.request.urlopen(url, timeout=90).read().decode("utf-8")
+          replacements = [
+              ('{"to":"你的名字","note":"明年也一起看吧"}', '{"to":"康嘉怡","note":"2027，新年快乐！愿所有美好如期而至。"}'),
+              ('placeholder="你的名字"', 'placeholder="康嘉怡"'),
+              ('placeholder="明年也一起看吧"', 'placeholder="2027，新年快乐！愿所有美好如期而至。"'),
+              ('count(o.note)<=10', 'count(o.note)<=30'),
+              ("if(!valid(gift))gift={to:'你的名字',note:'明年也一起看吧'};", "if(!valid(gift))gift={to:'康嘉怡',note:'2027，新年快乐！愿所有美好如期而至。'};"),
+              ("count($('note').value)+' / 10'", "count($('note').value)+' / 30'"),
+              ('count(val)<=10?divisions(val):[]', 'count(val)<=30?divisions(val):[]'),
+              ("note:'明年也一起看吧'", "note:'2027，新年快乐！愿所有美好如期而至。'"),
+              ('10 个字以内', '30 个字以内'),
+              ("'祝福请写 1 到 10 个字。'", "'祝福请写 1 到 30 个字。'"),
+          ]
+          for old, new in replacements:
+              data = data.replace(old, new)
+          open("index.html", "w", encoding="utf-8").write(data)
+          PY
+      - name: Commit page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Add personalized New Year page" || exit 0
+          git push
